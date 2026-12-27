@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 344" width="1200" height="344" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Turnbell | A local Wi-Fi queue</title>
+  <desc id="description">A024 is being served. A025 gives A026 the next place and stays ahead of A027.</desc>
+  <defs>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="1.3" fill="#42826b"/>
+    </pattern>
+    <g id="ticket">
+      <path d="M10 0h82q10 0 10 10v14a8 8 0 0 0 0 16v14q0 10-10 10H10Q0 64 0 54V40a8 8 0 0 0 0-16V10Q0 0 10 0Z"/>
+    </g>
+  </defs>
+  <rect width="1200" height="344" rx="28" fill="#103f36"/>
+  <rect width="620" height="314" x="554" y="15" rx="22" fill="url(#dots)" opacity=".65"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <g transform="translate(57 63) scale(1.9)">
+      <rect width="40" height="40" rx="12" fill="#cdf58c"/>
+      <path d="M11 25c-2 0-2-2-1-3 2-2 3-3 3-7a7 7 0 0 1 14 0c0 4 1 5 3 7 1 1 1 3-1 3Z" fill="#103f36"/>
+      <path d="M17 28a3 3 0 0 0 6 0" stroke="#103f36" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="27" cy="11" r="4.8" fill="#103f36" stroke="#cdf58c" stroke-width="2"/>
+    </g>
+    <text x="152" y="128" font-size="76" font-weight="bold" letter-spacing="-4" fill="white">Turnbell</text>
+    <text x="58" y="194" font-size="30" font-weight="bold" fill="#fff">Keep your place in line.</text>
+    <text x="58" y="233" font-size="30" font-weight="bold" fill="#cdf58c">Walk away from the counter.</text>
+    <text x="60" y="289" font-size="16" font-weight="bold" letter-spacing="2.1" fill="#b4d3c5">LOCAL WI-FI    /    QR CHECK-IN</text>
+    <g transform="translate(614 50)" font-weight="bold">
+      <text x="0" y="10" fill="#d2ebdf" font-size="15" letter-spacing="2">SERVING</text>
+      <text x="133" y="10" fill="#d2ebdf" font-size="15" letter-spacing="2">WAITING</text>
+      <use href="#ticket" x="0" y="30" fill="#38765e"/>
+      <use href="#ticket" x="130" y="30" fill="#cdf58c"/>
+      <use href="#ticket" x="260" y="30" fill="white"/>
+      <use href="#ticket" x="390" y="30" fill="white"/>
+      <use href="#ticket" x="0" y="166" fill="#38765e"/>
+      <use href="#ticket" x="130" y="166" fill="white"/>
+      <use href="#ticket" x="260" y="166" fill="#cdf58c"/>
+      <use href="#ticket" x="390" y="166" fill="white"/>
+      <g font-size="24" text-anchor="middle" fill="#103f36">
+        <text x="51" y="71" fill="#fff">A024</text><text x="181" y="71">A025</text><text x="311" y="71">A026</text><text x="441" y="71">A027</text>
+        <text x="51" y="207" fill="#fff">A024</text><text x="181" y="207">A026</text><text x="311" y="207">A025</text><text x="441" y="207">A027</text>
+      </g>
+      <g stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M311 104C298 143 197 117 181 155m-4-12 4 12 12-4" stroke="#fff"/>
+        <path d="M181 104C194 143 295 117 311 155" stroke="#103f36" stroke-width="10"/>
+        <path d="M181 104C194 143 295 117 311 155m4-12-4 12-12-4" stroke="#cdf58c"/>
+      </g>
+    </g>
+  </g>
+</svg>
