@@ -42,7 +42,7 @@ function header() {
     <div class="wordmark"><img src="mark.svg" width="37" height="37" alt="">Turnbell</div>
     ${nav}
     <div class="tools">
-      ${screen==='desk' ? `<span class="mode"><i></i>${data.demo?'Demo mode':data.lan?'Wi-Fi mode':'Local mode'}</span>${tiny('settings','Desk settings','gear')}` : language}
+      ${screen==='desk' ? `<span class="mode"><i></i>${data.hosted?'Online':data.demo?'Demo mode':data.lan?'Wi-Fi mode':'Local mode'}</span>${tiny('settings','Desk settings','gear')}` : language}
       ${screen==='display'? tiny('expand','Toggle full screen','expand'):''}
     </div>
   </div>`;
@@ -96,7 +96,7 @@ function list() {
 }
 
 function joinCard() {
-  if (offlineDemo || !data.lan) return `<section class="card self">
+  if (offlineDemo || (!data.lan && !data.hosted)) return `<section class="card self">
     <div class="art">${illustration()}</div>
     <h2>Visitor check-in</h2>
     <p>${offlineDemo?'Join as a visitor, then switch back to the desk to call your ticket.':'Try a check-in here. Start in Wi-Fi mode to share a QR code with visitors.'}</p>
@@ -104,7 +104,7 @@ function joinCard() {
   </section>`;
   return `<section class="card self"><h2>Visitor check-in</h2>
     <img class="qr" src="qr.svg" width="172" height="172" alt="Scan to join the queue">
-    <p>Scan on the same Wi-Fi to join.</p>
+    <p>${data.hosted?'Scan to join on your phone.':'Scan on the same Wi-Fi to join.'}</p>
     <div class="actions">${button('poster','Show QR','qr')}${button('copy','Copy link','link')}</div></section>`;
 }
 
@@ -162,7 +162,7 @@ function board() {
     <section class="hero card" aria-live="polite">${waves()}<div class="eyebrow">${icon('audio',28)}${w.serving}</div>
     <strong>${data.serving ? code(data.serving.id) : '—'}</strong></section>
     <div class="next"><h2>${w.next}</h2>${data.upcoming.length ? data.upcoming.map(id => '<b>'+code(id)+'</b>').join(''):'—'}</div>
-    ${data.paused?'<p>'+w.paused+'</p>':data.lan?'<div class="scan"><img src="qr.svg" alt="QR" width="120" height="120">'+w.join+'</div>':''}
+    ${data.paused?'<p>'+w.paused+'</p>':(data.lan || data.hosted)?'<div class="scan"><img src="qr.svg" alt="QR" width="120" height="120">'+w.join+'</div>':''}
   </div>`;
 }
 
@@ -178,7 +178,23 @@ function tick() {
   });
 }
 
+function signIn() {
+  return '<div class="guest"><section class="card pass login"><h1>Staff desk</h1>' +
+    '<p>Enter the desk key to manage the queue.</p>' +
+    '<form id="desk-login"><label class="field">Desk key<input required type="password" name="key" autocomplete="current-password" maxlength="200"></label>' +
+    '<button type="submit" class="btn primary">Open desk</button></form>' +
+    '<p class="note"><a href="/join">Join as a visitor</a></p></section></div>';
+}
+
 function render() {
+  if (data.hosted && !data.staff && location.pathname === '/desk') {
+    screen = 'desk';
+    document.title = 'Turnbell · Staff sign-in';
+    document.documentElement.lang = 'en';
+    $('#header').innerHTML = '<div class="wrap top"><div class="wordmark"><img src="mark.svg" width="37" height="37" alt="">Turnbell</div></div>';
+    if (!$('#desk-login')) $('#main').innerHTML = signIn();
+    return;
+  }
   if (!data.staff && screen === 'desk') screen = 'join';
   const focus = document.activeElement;
   const radioFocus = !modal.open && focus?.name === "service" ? focus.value : null;
@@ -190,6 +206,9 @@ function render() {
   document.title = 'Turnbell · ' + (screen==='desk'?data.name:screen==='join'?w.join:w.serving);
   $('#header').innerHTML = header();
   $('#main').innerHTML = screen === 'desk' ? desk() : screen === 'display' ? board() : visitor();
+  if (data.hosted && !data.staff && screen === 'join') {
+    $('#main').insertAdjacentHTML('beforeend','<footer class="public-links"><a href="/display">Display board</a><a href="/desk">Staff sign-in</a></footer>');
+  }
   if (searchFocus && $('#search')) {
     $('#search').focus({preventScroll:true});
     $('#search').setSelectionRange(index,index);
@@ -222,7 +241,7 @@ async function sync(command) {
     } else {
       const response = await fetch(command ? '/api/action' : '/api/state', {
         ...(command ? {method:'POST', headers:{'Content-Type':'application/json','X-Turnbell':'1'}, body:JSON.stringify(command)} : {}),
-        signal:AbortSignal.timeout(8000)
+        signal:AbortSignal.timeout(14000)
       });
       const payload = await response.json();
       if (request !== serial) return;
@@ -249,6 +268,7 @@ async function sync(command) {
   } catch (error) {
     if (request !== serial) return;
     if (!command || error.name === 'TimeoutError' || error instanceof TypeError) connection(false);
+    if (!data) $('#main').innerHTML = '<p class="loading">Unable to open the queue. Retrying…</p>';
     if (command) {
       if (modal.open) modal.close();
       notify(screen==='join' && lang!=='en' ? w.change : error.message);
@@ -277,6 +297,7 @@ function settings() {
     ${data.services.map((s,i) => `<input name="s${i}" maxlength="30" aria-label="Service ${i+1}" required value="${escapeText(s.name)}">
       <input name="m${i}" type="number" aria-label="Minutes for service ${i+1}" min="1" max="60" required value="${s.minutes}">`).join('')}</div>
     <p>After three completed jobs of a service, estimates use recent service times. Finish active tickets before renaming a service.</p>
+    ${data.hosted?button('logout','Sign out of desk',null,'secondary'):''}
     ${offlineDemo?button('reset','Reset sample queue',null,'secondary'):''}`,'Save changes',{type:'settings',revision:data.revision});
 }
 
@@ -290,6 +311,13 @@ function ticket(id) {
 
 document.addEventListener('submit', async e => {
   e.preventDefault();
+  if (e.target?.id === 'desk-login') {
+    if (busy) return;
+    const key = new FormData(e.target).get('key').trim();
+    e.target.reset();
+    await sync({type:'login',key});
+    return;
+  }
   if (!pending || busy) return;
   const form = new FormData(e.target);
   const command = {...pending};
@@ -337,6 +365,7 @@ document.addEventListener('click', async e => {
       window.scrollTo(0,0);
       break;
     case 'settings': settings(); break;
+    case 'logout': await sync({type:'logout'}); break;
     case 'ticket': ticket(Number(el.dataset.id)); break;
     case 'walkin':
       dialog('Add a walk-in','<fieldset><legend>Choose a service</legend>'+choices(0)+'</fieldset>',
@@ -360,7 +389,7 @@ document.addEventListener('click', async e => {
     case 'poster':
       dialog('Scan to join',`<div class="poster"><h2>${escapeText(data.name)}</h2>
         <img class="qr" src="qr.svg" alt="Scan to join" width="290" height="290">
-        <p>Connect to the same Wi-Fi, then scan to get a ticket.</p><b>${escapeText(data.joinUrl)}</b>
+        <p>${data.hosted?'Scan to get a ticket.':'Connect to the same Wi-Fi, then scan to get a ticket.'}</p><b>${escapeText(data.joinUrl)}</b>
         ${button('print','Print poster','print','primary')}</div>`);
       break;
     case 'print': window.print(); break;
@@ -402,12 +431,22 @@ window.addEventListener('popstate', () => {
 });
 async function boot() {
   await sync();
-  if (!offlineDemo && window.EventSource) {
+  if (!offlineDemo && data && !data.hosted && window.EventSource) {
     const events = new EventSource('/api/events');
     events.onmessage = () => sync();
   }
   setInterval(tick,1000);
-  setInterval(() => { if (!document.hidden || !connected) sync(); },15000);
+  // On Vercel the tabs can be connected to different function instances.
+  // Refresh active tickets and staff screens sooner than idle visitor forms.
+  let reading = false;
+  setInterval(async () => {
+    if (document.hidden || reading || busy || $('#desk-login')) return;
+    if (data && clock() - data.now < (data.hosted &&
+        (data.staff || screen === 'display' || ['waiting','serving'].includes(data.mine?.status))
+        ? 4500 : 14500)) return;
+    reading = true;
+    try { await sync(); } finally { reading = false; }
+  },5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 }
 boot();

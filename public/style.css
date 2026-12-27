@@ -280,3 +280,8 @@ legend{padding:0;margin-bottom:11px}
   .current .details{min-width:0}
   .details>span{flex-wrap:wrap}
 }
+
+.public-links{display:flex;gap:26px;justify-content:center;padding:0 0 30px}
+.public-links a,.login a{color:var(--green);font-size:14px;font-weight:700;text-underline-offset:4px}
+.login .field{text-align:left;margin:20px 0}
+.login input{width:100%;padding:13px;border-radius:10px;border:1px solid #cdd8d1;font:16px DM,system-ui,sans-serif}

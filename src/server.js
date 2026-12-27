@@ -7,6 +7,7 @@ import { extname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openStore } from './store.js';
 import { view, QueueError } from '../public/queue.js';
+import { hostedHandler } from './cloud.js';
 import { qrSvg } from './qr.js';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
@@ -140,7 +141,22 @@ export async function start({port = 3000, lan = false, demo = false, dbPath = ':
   };
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+// Production traffic is handled per request. Only the local CLI starts a listener.
+const hosted = hostedHandler();
+export default async function turnbell(req, res) {
+  const route = req.url.split('?')[0];
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const name = ['/', '/desk', '/join', '/display'].includes(route) ? 'index.html' : route.slice(1);
+    if (files.includes(name)) {
+      res.setHeader('Content-Type',mime[extname(name)]);
+      res.setHeader('Cache-Control','no-cache');
+      return res.end(readFileSync(resolve(root, name)));
+    }
+  }
+  return hosted(req, res);
+}
+
+if (!process.env.VERCEL && process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const args = process.argv.slice(2);
   const lan = args.includes('--lan');
   const demo = args.includes('--demo');

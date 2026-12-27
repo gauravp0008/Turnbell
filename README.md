@@ -8,6 +8,17 @@ With Turnbell, that student taps **Let one person go ahead**. Only the next two 
 
 One laptop runs the desk, visitor page and public display over shared Wi-Fi. No phone numbers, cloud database, external QR service or internet connection are needed while it runs.
 
+## Run on Vercel
+
+The hosted site uses a private Vercel Blob store for one small queue. Link a **private** store to the project. Set a random production-only `TURNBELL_DESK_KEY` of at least 16 characters in the Vercel environment settings, then deploy. Keep this credential out of the repository, client code and URLs. To revoke all staff sessions, change the key and redeploy. Production and preview queues use separate paths in the linked store. Preview sign-in is disabled unless a separate key is configured there.
+
+- **Visitors** open `/` or `/join`. The ticket is tied to the browser on that hostname. Use the same public hostname for everyone.
+- **Staff** open `/desk` and enter the desk key. The staff cookie lasts up to 12 hours. Sign out in Desk settings. Use a separate browser for the public display.
+- **Display** opens at `/display`. The QR code opens the HTTPS visitor link, including from other networks.
+- Active pages refresh about every five seconds. Background tabs refresh when reopened. Conditional writes protect concurrent changes. Closed tickets are pruned on subsequent writes after seven days.
+- Check Vercel Blob usage for this small installation. Reads and writes count against plan limits. This is for occasional use. For a busy or continuously running counter use a transactional database or run the LAN version.
+- The Vercel build installs the Blob SDK. Local mode still works with Node alone. The notes below describe the original local server.
+
 ## Try it in a minute
 
 Use **Node.js 24 or newer**. There are no packages to install. On Windows, double-click **start-windows.cmd** and choose **1**. From a terminal in this directory, run
